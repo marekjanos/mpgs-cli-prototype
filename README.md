@@ -111,7 +111,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.9.0/mpgs_cli-0.9.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.10.0/mpgs_cli-0.10.0-py3-none-any.whl
 # (pipx install works the same way; or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -193,8 +193,9 @@ path's own example requests, so there is nothing to write or set up, just run it
 tells you three things before you build anything:
 
 - **Whether your profile can do this path at all** (acquirer link, 3-D Secure, tokens).
-  A failure here is your profile or your PSP's configuration, not your code:
-  `mpgs doctor` and the explanation under the failed step say which.
+  A failure here is your profile or your PSP's configuration, not your code: the
+  explanation under the failed step says which, and `mpgs doctor` shows what your
+  profile is configured for.
 - **What every request and response looks like on your profile.** The output names each
   order; `mpgs logs --order <order ID> --full` shows every request and response.
 - **The reference your integration is compared with:** the gateway's record of each
@@ -275,8 +276,8 @@ Which commands call the test gateway:
 
 | Command | Calls the gateway | Creates orders |
 |---|---|---|
-| `doctor`, `path run`, `test` | yes | yes |
-| `check` | yes, reads only | no |
+| `path run`, `test` | yes | yes |
+| `doctor`, `check` | yes, reads only | no |
 | `path find / list / get / prompt`, `docs`, `logs`, `evidence`, `help` | no | no |
 
 ### `mpgs path find "<words>"` · `path list`
@@ -370,23 +371,28 @@ pass `--env-file`.
 
 ### `mpgs doctor`
 
-What your profile can do: one Payment Options Inquiry (its configuration), then a test
-transaction per check (a Verify per currency, a token, a 3-D Secure authentication).
-`--currency X` checks other currencies, `--all-currencies` every configured one.
+What your profile is configured for, from Payment Options Inquiry: one call for the whole
+profile, then one per card type it takes, for that card type's currencies. It creates
+nothing on the gateway, and takes a few seconds.
 
 ```
 $ mpgs doctor
-From your profile's configuration (Payment Options Inquiry, 1 call)
+From your profile's configuration (Payment Options Inquiry, 8 calls)
   payment operations        AUTHORIZE, PURCHASE
   currencies (configured)   AED, AUD, … USD
+  card types                AMEX, EFTPOS, MASTERCARD, VISA, …
+  …
+
+Currencies per card type
+  eftpos       AED … AUD … USD  (co-badged with Mastercard)
+  Mastercard   AED … USD
+  Visa         AED … USD
     Configured is not the same as usable: a currency works only where your
     acquirer link is configured for it.
-  …
-Checked with a test transaction
-  acquirer link USD         yes            Verify approved
-  tokenization              yes            Create Token: status VALID
-  3-D Secure                3DS2 2.2.0     Initiate Authentication
 ```
+
+A currency your profile lists can still lack an acquirer link on the test gateway: a
+`path run` in it then fails with "No valid Merchant Acquirer Relationship available".
 
 ### `mpgs check <id> --order <order ID>` · `--token <token>`
 
@@ -628,7 +634,7 @@ works. `mpgs update` has uv do the same when it installs a new `mpgs`.
 |---|---|
 | `… is not a TEST merchant profile` | Use your TEST merchant ID |
 | `Invalid credentials` | Wrong API password or merchant ID |
-| `No valid Merchant Acquirer Relationship available` | Your profile has no acquirer for that currency and card: `mpgs doctor --all-currencies` shows which currencies work; ask your PSP |
+| `No valid Merchant Acquirer Relationship available` | Your profile has no acquirer link for that currency and card: try another currency `mpgs doctor` lists for the card type; ask your PSP |
 | HTTP 400 "Application Security Module Event Detected" (exit 4) | The gateway's firewall: too many calls too fast. Wait about 10 minutes; run at most two clients at once |
 | `no OS password store available` | Use `MPGS_API_PASSWORD` or `--env-file` instead of `mpgs login` |
 | `… does not answer: is the backend running?` | `mpgs adapter check` cannot reach `base_url` in `mpgs.toml` |
