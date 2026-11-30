@@ -95,10 +95,10 @@ token works on the test gateway), and dynamic currency conversion.
 
 - macOS, Linux or Windows (tested on Windows 11 in PowerShell, except the scenarios that
   drive a browser)
-- [uv](https://docs.astral.sh/uv/) (or `pipx`) with Python 3.11 or later. uv installs
-  Python for you if you have none. On Windows, install uv in PowerShell with
-  `irm https://astral.sh/uv/install.ps1 | iex`, then open a new terminal so `uv` (and
-  later `mpgs`) is on your PATH
+- [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/), with Python 3.11 or
+  later. uv installs Python for you if you have none. On Windows, install uv in PowerShell
+  with `irm https://astral.sh/uv/install.ps1 | iex`, then open a new terminal so `uv` (and
+  later `mpgs`) is on your PATH; or use pipx, as below
 - A **TEST merchant profile** on the MTF test gateway: its merchant ID (it starts with
   `TEST`) and its API password, from your payment service provider
 - The release: the wheel `mpgs_cli-<version>-py3-none-any.whl`, from the
@@ -111,10 +111,23 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.10.0/mpgs_cli-0.10.0-py3-none-any.whl
-# (pipx install works the same way; or download the wheel and install the file)
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.10.1/mpgs_cli-0.10.1-py3-none-any.whl
+# (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
+
+With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or later:
+`py --version`, or `winget install Python.Python.3.13` and open a new terminal):
+
+```powershell
+py -m pip install --user pipx
+py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.10.1/mpgs_cli-0.10.1-py3-none-any.whl
+mpgs --version
+```
+
+On macOS or Linux, install pipx with your package manager (`brew install pipx`,
+`sudo apt install pipx`), then `pipx install` the same URL.
 
 The first command unpacks the documentation into `~/.mpgs`; there is nothing else to
 download. Later, `mpgs update` brings a newer `mpgs` and newer documentation.
@@ -570,7 +583,8 @@ or `pipx install --force`), on the same Python; the new `mpgs` then fetches the
 documentation (the paths, guides and API reference), checked the same way, so documentation
 that needs the new version installs in the same run. On Windows, where a running program
 cannot replace its own `.exe`, `update` updates the documentation and prints the exact
-`uv tool install --force` (or `pipx install --force`) command to install the new `mpgs`.
+`uv tool install --force` (or `py -3.x -m pipx install --force`, your Python's version)
+command to install the new `mpgs`.
 On Windows the printed command installs a wheel that `update` has already downloaded and
 checked, from `~/.mpgs/downloads/`. `--no-cli` updates only the documentation and keeps
 your `mpgs`. `update --check` only reports what `update` would install (the CLI and the
@@ -649,7 +663,7 @@ works. `mpgs update` has uv do the same when it installs a new `mpgs`.
 ## Uninstall
 
 ```bash
-uv tool uninstall mpgs-cli      # or: pipx uninstall mpgs-cli
+uv tool uninstall mpgs-cli      # or: pipx uninstall mpgs-cli (Windows: py -m pipx uninstall mpgs-cli)
 rm -rf ~/.mpgs                  # optional: documentation, logs, run summaries
 # PowerShell: Remove-Item -Recurse -Force ~/.mpgs
 ```
