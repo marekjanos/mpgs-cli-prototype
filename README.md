@@ -15,14 +15,14 @@
 and **prove it works** before go-live:
 
 - **Integration paths in your terminal:** one buildable route per use case (for example
-  "authorize and capture with 3-D Secure, card in hosted fields"), with the guides and
+  "authorize and capture with 3DS, card in hosted fields"), with the guides and
   API reference behind it. Search them in your own words.
 - **A test harness for your own backend:** a path's core scenarios, one for each answer
-  your backend must handle (approved, declined, 3-D Secure challenge failed, ...), run
+  your backend must handle (approved, declined, 3DS challenge failed, ...), run
   through your endpoints, then the gateway's record of each
   order is checked against the path.
 - **A profile check:** what your merchant profile can do (currencies with a working
-  acquirer link, tokenization, 3-D Secure), with the evidence for each finding.
+  acquirer link, tokenization, 3DS), with the evidence for each finding.
 
 **How it fits together:** you find the path for what you want to build, try it on your
 profile, build your integration from it (you or your coding agent: `mpgs` does not write
@@ -31,29 +31,30 @@ it), then let `mpgs` check what you built.
 ## What it covers
 
 Every path below has been run end to end on the test gateway, with its test scenarios.
-The documentation pack bundled with this version has **102 paths, 62 distinct use
+The documentation pack bundled with this version has **125 paths, 69 distinct use
 cases**: most use cases come both as Pay (one step) and as Authorize + Capture, and you
 pick one of the two, so each is listed once here. `mpgs path list` shows them all.
 
 | Integration method | Use cases | Paths |
 |---|---|---|
-| Direct API (your server sends the card or a token) | 40 | 76 |
-| Hosted Session (card in the gateway's hosted fields or your mobile app) | 15 | 17 |
-| Hosted Checkout (the gateway's payment page) | 5 | 7 |
-| Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 3 | 3 |
+| Direct API (your server sends the card or a token) | 44 | 80 |
+| Hosted Session (card in the gateway's hosted fields or your mobile app) | 16 | 32 |
+| Hosted Checkout (the gateway's payment page) | 6 | 9 |
+| Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 2 | 3 |
+| Token management (store a card as a gateway token and manage it, no payment) | 1 | 1 |
 
 **Direct API**
 
-- **Card number:** on its own, with 3-D Secure, or with 3-D Secure done by another
+- **Card number:** on its own, with 3DS, or with 3DS done by another
   provider.
 - **Gateway token** or **your own network token** (MDES, VTS, AETS): the same three.
 - **Stored cards (an agreement: the payer's first payment, then payments you take on
   your own):** the card stored by you, as a gateway token or as your own network token,
-  each without 3-D Secure, with it, or with another provider's; signed up with a payment
+  each without 3DS, with it, or with another provider's; signed up with a payment
   or with no charge (a zero-amount verification); a card stored by another provider;
   recurring Apple Pay and Google Pay.
 - **Apple Pay and Google Pay, decrypted on your server:** Apple Pay; Google Pay with the
-  device card, the saved card, either, or the saved card with 3-D Secure.
+  device card, the saved card, either, or the saved card with 3DS.
 - **Card present:** a chip card on a POS terminal, and Tap on Phone.
 - **Aggregated transit fares:** Mastercard and Amex, Visa, EFTPOS.
 
@@ -63,21 +64,22 @@ pick one of the two, so each is listed once here. `mpgs path list` shows them al
   find it with a search, and delete it. `mpgs test` reads the token back from the gateway
   after each of your steps that changes it.
 
-**Hosted Session**
+**Hosted Session** (each as Pay or as Authorize + Capture)
 
 - **Card in hosted fields:** pay; pay and store the card as a gateway token; with
-  3-D Secure from your server or with the 3DS JavaScript API; add a card without a
-  payment (with or without 3-D Secure), then pay with it; a stored token with a fresh
+  3DS from your server or with the 3DS JavaScript API; add a card without a
+  payment (with or without 3DS), then pay with it; a stored token with a fresh
   security code.
-- **Stored cards (an agreement):** as a gateway token, without 3-D Secure, with it, or
+- **Stored cards (an agreement):** as a gateway token, without 3DS, with it, or
   with the 3DS JavaScript API.
 - **Your mobile app (the Mobile SDK):** pay, pay and store the card, add a card without
   a payment, stored cards.
-- **Click to Pay** on your payment page.
+- **Click to Pay** on your payment page, with or without 3DS (the 3DS JavaScript API).
 
 **Hosted Checkout**
 
-The gateway's payment page as a redirect, embedded in yours, or as a payment link;
+The gateway's payment page as a redirect, embedded in yours, or as a payment link, each
+as Pay or as Authorize + Capture;
 verify the card on the page, then charge it from your server; sign up on the page, then
 charge the stored card on your own.
 
@@ -91,8 +93,10 @@ and bulk Create tokens (`TOKENIZE`).
 `mpgs path get <id>` lists a path's add-ons): statement
 descriptor, sub-merchant details (payment facilitators), airline data, cruise data,
 account funding, Payment Options Inquiry, industry-practice charges you take after the
-payment, estimated authorization, deferred authorization, phone and mail orders, and on
-the payment page 3-D Secure control, line items, and redirect and retry settings.
+payment, estimated authorization, deferred authorization, phone and mail orders, a
+surcharge you calculate, Level 2 and 3 data, Visa marketplace (retailer location),
+high-risk securities and cryptocurrency, customer internet data, on card present tip,
+cashback and cash advance, and on the payment page 3DS control, line items, and redirect and retry settings.
 
 **Not covered:** Apple Pay and Google Pay where the gateway decrypts the token (no test
 token works on the test gateway), and dynamic currency conversion.
@@ -110,14 +114,14 @@ token works on the test gateway), and dynamic currency conversion.
 - The release: the wheel `mpgs_cli-<version>-py3-none-any.whl`, from the
   [releases](https://github.com/marekjanos/mpgs-cli-prototype/releases). It carries the CLI
   and the documentation it serves.
-- Only for the 3-D Secure challenge scenarios and Hosted Checkout paths: Google Chrome and
+- Only for the 3DS challenge scenarios and Hosted Checkout paths: Google Chrome and
   the [`agent-browser`](https://www.npmjs.com/package/agent-browser) CLI (each `mpgs`
   command uses its own browser session; set `AGENT_BROWSER_SESSION` to name one)
 
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.11.0/mpgs_cli-0.11.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.12.0/mpgs_cli-0.12.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -128,7 +132,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.11.0/mpgs_cli-0.11.0-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.12.0/mpgs_cli-0.12.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -211,7 +215,7 @@ The CLI runs this path with your TEST merchant ID on the MTF test gateway: it se
 path's own example requests, so there is nothing to write or set up, just run it. It
 tells you three things before you build anything:
 
-- **Whether your profile can do this path at all** (acquirer link, 3-D Secure, tokens).
+- **Whether your profile can do this path at all** (acquirer link, 3DS, tokens).
   A failure here is your profile or your PSP's configuration, not your code: the
   explanation under the failed step says which, and `mpgs doctor` shows what your
   profile is configured for.
@@ -263,7 +267,7 @@ mpgs test <path ID>             # the core scenarios: approve, decline, …
 
 `mpgs.toml` says how your backend is already called: which endpoint performs which path
 step, where the card, order ID and amount go (placeholders such as `{card}`, `{orderId}`),
-where your response names the order, and where it carries the 3-D Secure redirect. A
+where your response names the order, and where it carries the 3DS redirect. A
 step that stands for path steps on both sides of the challenge (one resume endpoint for
 Authenticate Payer and the payment) is called again after the challenge, as the payer's
 browser calls it. A scenario that declines a later merchant-initiated payment changes
@@ -302,7 +306,7 @@ Which commands call the test gateway:
 ### `mpgs path find "<words>"` · `path list`
 
 Searches the paths in your own words: integration method (direct API, hosted session,
-hosted checkout, hosted batch), flow (pay, authorize and capture), capabilities (3-D Secure, token,
+hosted checkout, hosted batch), flow (pay, authorize and capture), capabilities (3DS, token,
 recurring, Apple Pay, Google Pay, Click to Pay, network token, add a card, mobile app,
 …) and add-ons (aggregator, airline, …). With no words, it shows what you can search by.
 
@@ -335,7 +339,7 @@ next. `--full` shows the whole path, `--out FILE` writes it, `--format json` as 
 ```
 $ mpgs path get pay-3ds-session-direct
 pay-3ds-session-direct
-Pay with 3-D Secure
+Pay with 3DS
 Integration method: Hosted Session
 …
 Steps
@@ -348,7 +352,7 @@ Steps
 
 The CLI runs the path with your TEST merchant ID on the MTF test gateway, using the
 path's own example requests, and saves the gateway's record as the reference for
-`check`. `--scenario challenge` runs a 3-D Secure challenge card through the gateway's
+`check`. `--scenario challenge` runs a 3DS challenge card through the gateway's
 test page (needs Google Chrome and `agent-browser`); `--addon <id>` adds an add-on the
 path lists (repeat it for several), and saves the reference for the path with them:
 give `check`, `adapter init` and `test` the same add-ons. The reference is a file in your
@@ -493,10 +497,10 @@ HTTP error (the order's record cannot show every step, such as a token update); 
 gave its own answer (`decline` DECLINED, `expired-card` EXPIRED_CARD, `timed-out`
 TIMED_OUT and so on) and, with `declined` in `mpgs.toml`, your backend reported it (the
 first step that reports a decline ends the scenario: later steps are not called); a
-scenario that must stop the payment (a 3-D Secure challenge the payer fails) passes when
+scenario that must stop the payment (a 3DS challenge the payer fails) passes when
 nothing was charged. A scenario marked `*` works on the test gateway but is not in the
-integration guides. `challenge` (a 3-D Secure challenge card) is added on paths with
-3-D Secure. A scenario that starts at a later step (`mpgs path get` shows "from step
+integration guides. `challenge` (a 3DS challenge card) is added on paths with
+3DS. A scenario that starts at a later step (`mpgs path get` shows "from step
 2") runs the steps before it with the approve card. A step that runs only when a
 condition holds (the resubmission of a declined payment) is called only by a scenario
 that starts or ends there, and `check` does not require it. A scenario that declines a
@@ -506,7 +510,7 @@ approval (the period's Capture) are not called, and the CLI then calls the recov
 with the approve card. Scenarios that send a field the path
 does not are not run here. By default `mpgs test` runs the path's core scenarios:
 one for each way your backend must handle an answer (approved, declined, an expired card,
-3-D Secure rejected, and so on). `--all` adds the others, which take the same branch as a
+3DS rejected, and so on). `--all` adds the others, which take the same branch as a
 core one with another card or answer (timed out and acquirer error are handled as an
 expired card is). `--scenario` runs one. The add-ons are those in `mpgs.toml`, or
 `--addon <id>` (repeatable) in their place: each scenario then runs the path with them,
@@ -550,7 +554,7 @@ On a Hosted Checkout path (the payment page, embedded or a payment link), set
 `session_id` (JSONPath) on the step whose response names the checkout session, or
 `payment_link` on the one that names the link's URL: `mpgs test` opens the gateway's page
 in a visible Chrome window and pays on it with the scenario's card, as the payer would.
-Paths whose browser steps run on your own page (the 3-D Secure JavaScript API, Click to
+Paths whose browser steps run on your own page (the 3DS JavaScript API, Click to
 Pay) differ for every shop: `mpgs test` answers exit `5` with that reason. Pay on your
 checkout in a browser with the path's test cards (`mpgs path get <id>` lists them), then
 run `mpgs check <id> --order <order ID>` on each order.
@@ -599,7 +603,8 @@ your `mpgs`. `update --check` only reports what `update` would install (the CLI 
 documentation release, and whether `mpgs` would restart): it downloads and changes
 nothing, and exits `5` when the release server cannot be reached. With `--json`:
 `cli`, `documentation` (each `installed` and `available`, `null` when nothing newer is
-out), `engine_api`, `facade_api` and `restart`. An `mpgs` not installed
+out; `documentation` also `available_commit`, the newer pack's commit), `engine_api`,
+`facade_api` and `restart`. An `mpgs` not installed
 with uv or pipx (from source, say) is not replaced: `update` says a newer one is out, and
 you install it as in step 1. `--version` names the CLI and the documentation release.
 
@@ -661,7 +666,7 @@ works. `mpgs update` has uv do the same when it installs a new `mpgs`.
 | `no OS password store available` | Use `MPGS_API_PASSWORD` or `--env-file` instead of `mpgs login` |
 | `… does not answer: is the backend running?` | `mpgs adapter check` cannot reach `base_url` in `mpgs.toml` |
 | `{env:NAME} is not set in this shell` | `mpgs.toml` uses a variable your shell lacks: export it (PowerShell: `$env:NAME = "…"`) before `mpgs test`, or the CLI sends it empty |
-| `the gateway asked for a 3-D Secure challenge … names no answer` (`mpgs test`) | The scenario's card is challenged on this path but the scenario has no answer for it: the path's test data, not your backend. `mpgs update` may bring a fix |
+| `the gateway asked for a 3DS challenge … names no answer` (`mpgs test`) | The scenario's card is challenged on this path but the scenario has no answer for it: the path's test data, not your backend. `mpgs update` may bring a fix |
 | `no documentation installed` | Reinstall the CLI (`uv tool install --force ./mpgs_cli-…whl`) |
 | `certificate is not trusted` or `certificate verify failed` | Your network inspects HTTPS with a root certificate your operating system does not trust: ask your IT team to install it system-wide |
 | `the download of … stopped after 0 of … bytes` (`mpgs update`) | A network filter, such as a company proxy, blocked the file. Your documentation is unchanged: try another network |
