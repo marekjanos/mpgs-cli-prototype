@@ -37,7 +37,7 @@ pick one of the two, so each is listed once here. `mpgs path list` shows them al
 
 | Integration method | Use cases | Paths |
 |---|---|---|
-| Direct API (your server sends the card or a token) | 39 | 75 |
+| Direct API (your server sends the card or a token) | 40 | 76 |
 | Hosted Session (card in the gateway's hosted fields or your mobile app) | 15 | 17 |
 | Hosted Checkout (the gateway's payment page) | 5 | 7 |
 | Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 3 | 3 |
@@ -56,6 +56,12 @@ pick one of the two, so each is listed once here. `mpgs path list` shows them al
   device card, the saved card, either, or the saved card with 3-D Secure.
 - **Card present:** a chip card on a POS terminal, and Tap on Phone.
 - **Aggregated transit fares:** Mastercard and Amex, Visa, EFTPOS.
+
+**Token management** (Direct API, no payment)
+
+- **Store a card and manage it:** create a gateway token, read it back, replace its card,
+  find it with a search, and delete it. `mpgs test` reads the token back from the gateway
+  after each of your steps that changes it.
 
 **Hosted Session**
 
@@ -111,7 +117,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.10.1/mpgs_cli-0.10.1-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.11.0/mpgs_cli-0.11.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -122,7 +128,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.10.1/mpgs_cli-0.10.1-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.11.0/mpgs_cli-0.11.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -409,7 +415,9 @@ A currency your profile lists can still lack an acquirer link on the test gatewa
 
 ### `mpgs check <id> --order <order ID>` · `--token <token>`
 
-Reads the gateway's record of each order (or `--token` for bulk tokenization paths) you name (no payment is made) and checks it:
+Reads the gateway's record of each order (or `--token` for bulk tokenization paths) you name (no payment is made) and checks it
+(a token management path makes no orders and ends by deleting its token: `mpgs test`
+checks it, and `check` answers exit 5):
 the path's success rules for each transaction, and every field the path sends against
 the reference from `path run`. Your payer's own data (name, billing and shipping
 address, browser details) must be there, but its values are theirs and are not compared;
@@ -480,7 +488,7 @@ authorization or a capture), and for a refund or partial capture `{amount}` and
 Runs each scenario through your backend as `mpgs.toml` maps it, creating orders on the
 test gateway, then checks each order. The scenarios are the path's own, each verified on
 the MTF test gateway: `mpgs path get <id>` lists them with the card, expiry and result.
-`approve` is checked as `check` does, and fails when a step of your backend answered an
+On a token management path your backend's Create Token step returns the gateway's token as `token` in its JSON answer, and its update step takes the payer's new card as `{card}`; `mpgs test` reads the token from the gateway after each step that creates, updates or deletes it, and checks that it holds the card it should (by its last four digits) or is gone. `approve` is checked as `check` does, and fails when a step of your backend answered an
 HTTP error (the order's record cannot show every step, such as a token update); a decline scenario passes only when the gateway
 gave its own answer (`decline` DECLINED, `expired-card` EXPIRED_CARD, `timed-out`
 TIMED_OUT and so on) and, with `declined` in `mpgs.toml`, your backend reported it (the
