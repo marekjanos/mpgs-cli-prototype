@@ -11,6 +11,12 @@
 > - **Use at your own risk:** this is a prototype, provided as is, with no warranty or
 >   support.
 
+**`mpgs` is optimized for coding agents.** It is built to be driven by your coding agent
+as much as by you: it helps the agent build your integration with the Mastercard Gateway
+and test it against the test gateway. Every command answers in JSON with stable exit
+codes, `mpgs help agents` is the agent's own guide, and `mpgs path prompt` gives you the
+instruction to paste into it.
+
 `mpgs` helps you, or your coding agent, build an integration with the Mastercard Gateway
 and **prove it works** before go-live:
 
@@ -31,7 +37,7 @@ it), then let `mpgs` check what you built.
 ## What it covers
 
 Every path below has been run end to end on the test gateway, with its test scenarios.
-The documentation pack bundled with this version has **125 paths, 69 distinct use
+The documentation pack bundled with this version has **126 paths, 71 distinct use
 cases**: most use cases come both as Pay (one step) and as Authorize + Capture, and you
 pick one of the two, so each is listed once here. `mpgs path list` shows them all.
 
@@ -40,7 +46,7 @@ pick one of the two, so each is listed once here. `mpgs path list` shows them al
 | Direct API (your server sends the card or a token) | 44 | 80 |
 | Hosted Session (card in the gateway's hosted fields or your mobile app) | 16 | 32 |
 | Hosted Checkout (the gateway's payment page) | 6 | 9 |
-| Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 2 | 3 |
+| Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 4 | 4 |
 | Token management (store a card as a gateway token and manage it, no payment) | 1 | 1 |
 
 **Direct API**
@@ -60,7 +66,7 @@ pick one of the two, so each is listed once here. `mpgs path list` shows them al
 
 **Token management** (Direct API, no payment)
 
-- **Store a card and manage it:** create a gateway token, read it back, replace its card,
+- **Token lifecycle management:** create a gateway token, read it back, replace its card,
   find it with a search, and delete it. `mpgs test` reads the token back from the gateway
   after each of your steps that changes it.
 
@@ -86,8 +92,10 @@ charge the stored card on your own.
 **Hosted Batch**
 
 CSV file-based batches from your server (`PUT` CSV, `POST .../validate` SHA-1 MIC, `GET
-.../status`, `GET .../response`): bulk Pay, two-batch sequential Authorize and Capture,
-and bulk Create tokens (`TOKENIZE`).
+.../status`, `GET .../response`): bulk Pay; merchant-initiated billing on stored cards
+(each payer signs up once over the Direct API, then each billing run authorizes in one
+batch and captures in a second); Authorize at checkout over the Direct API, then Capture
+in a daily batch; and bulk Create tokens (`TOKENIZE`).
 
 **Add-ons** (on the paths they apply to, each run on the test gateway on some of them;
 `mpgs path get <id>` lists a path's add-ons): statement
@@ -121,7 +129,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.12.0/mpgs_cli-0.12.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.13.0/mpgs_cli-0.13.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -132,7 +140,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.12.0/mpgs_cli-0.12.0-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.13.0/mpgs_cli-0.13.0-py3-none-any.whl
 mpgs --version
 ```
 
