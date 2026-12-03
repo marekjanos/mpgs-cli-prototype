@@ -37,19 +37,20 @@ it), then let `mpgs` check what you built.
 ## What it covers
 
 Every path below has been run end to end on the test gateway, with its test scenarios.
-The documentation pack bundled with this version has **21 use cases and 126 paths**. A
+The documentation pack bundled with this version has **25 use cases and 133 paths**. A
 use case is one thing you want to build (take a card payment, save a card and charge it
-later, Apple Pay, …); its choices (Pay or Authorize + Capture, 3DS, a gateway token, …)
+later, Apple Pay, …); its choices (Purchase or Authorize + Capture, 3DS, a gateway token, …)
 make its paths, one per combination. `mpgs path list` shows every use case with its
 choices.
 
 | Integration method | Use cases | Paths |
 |---|---|---|
-| Direct API (your server sends the card or a token) | 9 | 80 |
+| Direct API (your server sends the card or a token) | 11 | 83 |
 | Hosted Session (card in the gateway's hosted fields or your mobile app) | 4 | 32 |
 | Hosted Checkout (the gateway's payment page) | 3 | 9 |
 | Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 4 | 4 |
 | Token management (store a card as a gateway token and manage it, no payment) | 1 | 1 |
+| Checks (ask the gateway about your setup, a card or a payment, no payment of their own) | 2 | 4 |
 
 **Direct API**
 
@@ -65,12 +66,24 @@ choices.
   device card, the saved card, either, or the saved card with 3DS.
 - **Card present:** a chip card on a POS terminal, and Tap on Phone.
 - **Aggregated transit fares:** Mastercard and Amex, Visa, EFTPOS.
+- **Authentication only:** 3DS from your server with no payment, the result to pay with
+  later, here or through another gateway.
+- **Standalone Capture:** capture a payment authorized outside the gateway, by your
+  acquirer (with its authorization code) or offline by the card's chip on your terminal.
 
 **Token management** (Direct API, no payment)
 
 - **Token lifecycle management:** create a gateway token, read it back, replace its card,
   find it with a search, and delete it. `mpgs test` reads the token back from the gateway
   after each of your steps that changes it.
+
+**Checks** (Direct API)
+
+- **Check what you can accept:** Payment Options Inquiry for your gateway setup (card
+  types, currencies, channels) or for a card (brand, scheme, debit or credit).
+  `mpgs test` checks the gateway's answer your backend returns.
+- **Check a payment's status:** Retrieve Order for reconciliation, or Retrieve
+  Transaction when a payment's response never came.
 
 **Hosted Session** (each as Pay or as Authorize + Capture)
 
@@ -102,7 +115,7 @@ in a daily batch; and bulk Create tokens (`TOKENIZE`).
 **Add-ons** (on the paths they apply to, each run on the test gateway on some of them;
 `mpgs path get <id>` lists a path's add-ons): statement
 descriptor, sub-merchant details (payment facilitators), airline data, cruise data,
-account funding, Payment Options Inquiry, industry-practice charges you take after the
+account funding, Payment Options Inquiry, the order's status after the payment (Retrieve Order), industry-practice charges you take after the
 payment, estimated authorization, deferred authorization, phone and mail orders, a
 surcharge you calculate, Level 2 and 3 data, Visa marketplace (retailer location),
 high-risk securities and cryptocurrency, customer internet data, on card present tip,
@@ -131,7 +144,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.14.0/mpgs_cli-0.14.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.0/mpgs_cli-0.15.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -142,7 +155,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.14.0/mpgs_cli-0.14.0-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.0/mpgs_cli-0.15.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -327,13 +340,13 @@ Which commands call the test gateway:
 ### `mpgs path find "<words>"` · `path list`
 
 Searches the paths in your own words: integration method (direct API, hosted session,
-hosted checkout, hosted batch), flow (pay, authorize and capture), capabilities (3DS, token,
+hosted checkout, hosted batch), flow (purchase, authorize and capture), capabilities (3DS, token,
 recurring, Apple Pay, Google Pay, Click to Pay, network token, add a card, mobile app,
 …) and add-ons (aggregator, airline, …). With no words, it shows what you can search by.
 
 ```
 $ mpgs path find "pay with apple pay"
-Understood: Pay · Apple Pay
+Understood: Purchase · Apple Pay
 3 paths
 
 Pay with Apple Pay (apple-pay), Direct API
@@ -513,7 +526,11 @@ authorization or a capture), and for a refund or partial capture `{amount}` and
 Runs each scenario through your backend as `mpgs.toml` maps it, creating orders on the
 test gateway, then checks each order. The scenarios are the path's own, each verified on
 the MTF test gateway: `mpgs path get <id>` lists them with the card, expiry and result.
-On a token management path your backend's Create Token step returns the gateway's token as `token` in its JSON answer, and its update step takes the payer's new card as `{card}`; `mpgs test` reads the token from the gateway after each step that creates, updates or deletes it, and checks that it holds the card it should (by its last four digits) or is gone. `approve` is checked as `check` does, and fails when a step of your backend answered an
+On a token management path your backend's Create Token step returns the gateway's token as `token` in its JSON answer, and its update step takes the payer's new card as `{card}`; `mpgs test` reads the token from the gateway after each step that creates, updates or deletes it, and checks that it holds the card it should (by its last four digits) or is gone.
+
+On a check path (a gateway inquiry with no payment and no order, such as Payment Options Inquiry), your backend returns the gateway's JSON response for each step unchanged, and `mpgs test` checks each step's success rules and the scenario's expected fields against that response (`mpgs check` answers exit `5`).
+
+`approve` is checked as `check` does, and fails when a step of your backend answered an
 HTTP error (the order's record cannot show every step, such as a token update); a decline scenario passes only when the gateway
 gave its own answer (`decline` DECLINED, `expired-card` EXPIRED_CARD, `timed-out`
 TIMED_OUT and so on) and, with `declined` in `mpgs.toml`, your backend reported it (the
