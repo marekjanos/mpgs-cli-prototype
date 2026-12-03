@@ -37,15 +37,17 @@ it), then let `mpgs` check what you built.
 ## What it covers
 
 Every path below has been run end to end on the test gateway, with its test scenarios.
-The documentation pack bundled with this version has **126 paths, 71 distinct use
-cases**: most use cases come both as Pay (one step) and as Authorize + Capture, and you
-pick one of the two, so each is listed once here. `mpgs path list` shows them all.
+The documentation pack bundled with this version has **21 use cases and 126 paths**. A
+use case is one thing you want to build (take a card payment, save a card and charge it
+later, Apple Pay, …); its choices (Pay or Authorize + Capture, 3DS, a gateway token, …)
+make its paths, one per combination. `mpgs path list` shows every use case with its
+choices.
 
 | Integration method | Use cases | Paths |
 |---|---|---|
-| Direct API (your server sends the card or a token) | 44 | 80 |
-| Hosted Session (card in the gateway's hosted fields or your mobile app) | 16 | 32 |
-| Hosted Checkout (the gateway's payment page) | 6 | 9 |
+| Direct API (your server sends the card or a token) | 9 | 80 |
+| Hosted Session (card in the gateway's hosted fields or your mobile app) | 4 | 32 |
+| Hosted Checkout (the gateway's payment page) | 3 | 9 |
 | Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 4 | 4 |
 | Token management (store a card as a gateway token and manage it, no payment) | 1 | 1 |
 
@@ -129,7 +131,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.13.0/mpgs_cli-0.13.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.14.0/mpgs_cli-0.14.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -140,7 +142,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.13.0/mpgs_cli-0.13.0-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.14.0/mpgs_cli-0.14.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -186,8 +188,19 @@ mpgs path find                   # what you can search by, with counts
 ```
 
 The first line says how your words were read (`Understood: Authorize + Capture ·
-3-D Secure · Hosted Session`). Each result starts with the **path ID**, the name every
-other command takes, then its title and what it does. `mpgs path list` shows every path.
+3-D Secure · Hosted Session`). Results come grouped by use case; each starts with the
+**path ID**, the name every other command takes, then the choices it is built with.
+`mpgs path list` shows every use case and its choices.
+
+A use case's ID with `--choose` names a path too, so you can go by the choices instead
+of the ID:
+
+```bash
+mpgs path get card-payment                                        # its default path
+mpgs path get card-payment --choose flow=auth-capture,3ds=server  # Authorize + Capture with 3DS
+```
+
+Every path page also lists the other ways to build its use case, each a link.
 
 ## 4. Read it
 
@@ -323,24 +336,24 @@ $ mpgs path find "pay with apple pay"
 Understood: Pay · Apple Pay
 3 paths
 
-Direct API (3)
+Pay with Apple Pay (apple-pay), Direct API
+  pay-apple-pay-merchant-decrypted-direct
+    default choices
   pay-agreement-apple-pay-merchant-decrypted-direct
-    Recurring Apple Pay (CIT, then MITs): you decrypt and store the device card number
-    …
-  pay-apple-pay-direct
-    Pay with Apple Pay, decrypted by the gateway
-    Take an Apple Pay payment in one Pay: send Apple's encrypted payment token as it is,
-    and the gateway decrypts it with the certificate you uploaded.
+    Later payments under an agreement
   …
 
-Next: mpgs path get pay-agreement-apple-pay-merchant-decrypted-direct
+Next: mpgs path get pay-apple-pay-merchant-decrypted-direct
 ```
 
-`--tag` and `--method` filter exactly (for scripts and agents).
+`--tag` and `--method` filter exactly (for scripts and agents). With `--json`, `paths`
+lists the matching paths and `use_cases` groups their IDs by use case.
 
-### `mpgs path get <id>`
+### `mpgs path get <id>` · `path get <use case> --choose switch=value`
 
-An overview: the steps, where each runs (your server, the payer's browser, your app)
+A use case's ID opens its default path; `--choose` (repeat it, or separate with commas)
+changes one choice at a time, with the IDs `mpgs path list` shows. `path prompt` and
+`path run` take the same. An overview: the steps, where each runs (your server, the payer's browser, your app)
 and which call it makes, the add-ons, the API pages behind the steps, and what to run
 next. `--full` shows the whole path, `--out FILE` writes it, `--format json` as JSON.
 
