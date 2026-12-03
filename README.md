@@ -144,7 +144,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.1/mpgs_cli-0.15.1-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.2/mpgs_cli-0.15.2-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -155,7 +155,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.1/mpgs_cli-0.15.1-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.2/mpgs_cli-0.15.2-py3-none-any.whl
 mpgs --version
 ```
 
@@ -340,7 +340,8 @@ Which commands call the test gateway:
 ### `mpgs path find "<words>"` · `path list`
 
 Searches the paths in your own words: integration method (direct API, hosted session,
-hosted checkout, hosted batch), flow (purchase, authorize and capture), capabilities (3DS, token,
+hosted checkout, hosted batch), flow (purchase, authorize and capture, standalone capture, authentication only, refund,
+token management, checks such as payment options or order status), capabilities (3DS, token,
 recurring, Apple Pay, Google Pay, Click to Pay, network token, add a card, mobile app,
 …) and add-ons (aggregator, airline, …). With no words, it shows what you can search by.
 
