@@ -144,7 +144,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.2/mpgs_cli-0.15.2-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.16.0/mpgs_cli-0.16.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -155,7 +155,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.15.2/mpgs_cli-0.15.2-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.16.0/mpgs_cli-0.16.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -669,7 +669,10 @@ is the path features this engine runs (a path names the one it needs).
 - `list_paths()`, `load_path(id)`, `load_addon(id)`: the paths and add-ons, as `run` takes them.
 - `capabilities()`: capability id to title.
 - `api_reference(operation)`: an operation's request fields (`"transaction/pay"`).
-- `scenarios(path)`, `scenario_card(...)`, `with_addons(...)`: a path's test scenarios, their cards, and a path with add-ons merged in.
+- `use_cases()`, `resolve(use_case, choose)`: the use cases with their choices and combinations, and the path for a use case and choices (`{"flow": "auth-capture"}`), as `--choose` picks it. A use case, choice or value the documentation has renamed keeps its old ID in `was`, and `resolve` accepts it.
+- `scenarios(path)`, `scenario_card(...)`, `with_addons(...)`: a path's test scenarios, their cards, and a path with add-ons merged in. The steps come out the same whatever order you name the add-ons in.
+- `after_actions(path)`, `after_path(path, action)`, `AFTER_ACTIONS`: the requests a path offers after its payment (voids, captures, refunds), and the path with one of them as its last step.
+- `during(path)`, `with_during(path, picks)`: read-only checks you can add inside a path (Retrieve Order, Retrieve Transaction, Retrieve Token, the 3-D Secure result) and the steps each may follow; the path with them added (`[{"id": "retrieve-order", "after": "authorize"}]`), its values carried from that step. A check changes nothing on the gateway, so the path's other requests stay the ones it was tested with. Add add-ons first.
 - `run(path, merchant, transport, order, ...)`: runs a path step by step and returns a `StepResult` for each; `on_step` is called after each step, `continue_on_fail` names steps that may fail without stopping the run. `run_passed(path, results)` says whether it passed.
 - `make_transport(creds, log_path)`, `Credentials`, `mask`, `explain`: the CLI's own transport (paced, masked, logged) and its helpers.
 - `hosted_fields_page`, `hosted_checkout_page`, `threeds_page`, `click_to_pay_page`: the payer's pages the browser steps use.
