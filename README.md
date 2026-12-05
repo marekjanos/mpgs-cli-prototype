@@ -144,7 +144,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.1/mpgs_cli-0.17.1-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.2/mpgs_cli-0.17.2-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -155,7 +155,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.1/mpgs_cli-0.17.1-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.2/mpgs_cli-0.17.2-py3-none-any.whl
 mpgs --version
 ```
 
