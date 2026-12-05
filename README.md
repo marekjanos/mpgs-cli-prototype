@@ -137,14 +137,14 @@ token works on the test gateway), and dynamic currency conversion.
 - The release: the wheel `mpgs_cli-<version>-py3-none-any.whl`, from the
   [releases](https://github.com/marekjanos/mpgs-cli-prototype/releases). It carries the CLI
   and the documentation it serves.
-- Only for the 3DS challenge scenarios and Hosted Checkout paths: Google Chrome and
+- Only for the 3DS challenge scenarios, 3DS JavaScript API paths and Hosted Checkout paths: Google Chrome and
   the [`agent-browser`](https://www.npmjs.com/package/agent-browser) CLI (each `mpgs`
   command uses its own browser session; set `AGENT_BROWSER_SESSION` to name one)
 
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.16.0/mpgs_cli-0.16.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.0/mpgs_cli-0.17.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -155,7 +155,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.16.0/mpgs_cli-0.16.0-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.0/mpgs_cli-0.17.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -300,7 +300,8 @@ mpgs test <path ID>             # the core scenarios: approve, decline, …
 ```
 
 `mpgs.toml` says how your backend is already called: which endpoint performs which path
-step, where the card, order ID and amount go (placeholders such as `{card}`, `{orderId}`),
+step, where the card, order ID and amount go (placeholders such as `{card}`, `{orderId}`,
+`{authTransactionId}`),
 where your response names the order, and where it carries the 3DS redirect. A
 step that stands for path steps on both sides of the challenge (one resume endpoint for
 Authenticate Payer and the payment) is called again after the challenge, as the payer's
@@ -502,7 +503,15 @@ does that for them in one of two ways: it creates a session with the test card a
 passes it to your backend as `{sessionId}`, or, when your backend creates the session
 itself (to set the order's amount), you name that session with `session_id = "$.…"` on
 the step that returns it, and `mpgs test` types into it (the card, or only the security
-code when the card is stored) before the next step.
+code when the card is stored) before the next step. On a path that uses the 3DS JavaScript
+API (`threeDS.js`), your backend sends `{orderId}` as `order.id` and `{authTransactionId}`
+(generated per scenario by the CLI, like `{orderId}`) as `transaction.id` on Update
+Session, and sends `{authTransactionId}` as `authentication.transactionId` on the payment;
+`mpgs test` then drives `ThreeDS.configure()`, `initiateAuthentication()` and
+`authenticatePayer()` in headless Chrome on a local page with that session, answers any
+challenge in the gateway's test page, and lets the browser go on to
+`authentication.redirectResponseUrl` as a payer's browser would, before calling your
+backend's next step.
 
 Each `[step.<name>]` is named after the path step it performs (as `init` writes them), or
 says so with `path_step = 2` (a number or ID, or a list when one endpoint does several).
@@ -589,12 +598,17 @@ gateway's error text through in your backend's error response, or `mpgs test` ca
 tell this refusal from others. A profile that keeps several tokens per card never refuses,
 and nothing is deleted.
 
+On a path that uses the 3DS JavaScript API (`threeDS.js`, without Click to Pay),
+`mpgs test` runs the three browser steps (`configure`, `initiateAuthentication`,
+`authenticatePayer`) headless on a local page with your backend's session (needs Google
+Chrome and `agent-browser`), answers any challenge from the scenario's choice, and lets
+the browser go on to `authentication.redirectResponseUrl`.
 On a Hosted Checkout path (the payment page, embedded or a payment link), set
 `session_id` (JSONPath) on the step whose response names the checkout session, or
 `payment_link` on the one that names the link's URL: `mpgs test` opens the gateway's page
 in a visible Chrome window and pays on it with the scenario's card, as the payer would.
-Paths whose browser steps run on your own page (the 3DS JavaScript API, Click to
-Pay) differ for every shop: `mpgs test` answers exit `5` with that reason. Pay on your
+Paths whose browser steps run on your own page (Click to Pay) differ for every shop:
+`mpgs test` answers exit `5` with that reason. Pay on your
 checkout in a browser with the path's test cards (`mpgs path get <id>` lists them), then
 run `mpgs check <id> --order <order ID>` on each order.
 
