@@ -37,7 +37,7 @@ it), then let `mpgs` check what you built.
 ## What it covers
 
 Every path below has been run end to end on the test gateway, with its test scenarios.
-The documentation pack bundled with this version has **25 use cases and 133 paths**. A
+The documentation pack bundled with this version has **25 use cases and 135 paths**. A
 use case is one thing you want to build (take a card payment, save a card and charge it
 later, Apple Pay, …); its choices (Purchase or Authorize + Capture, 3DS, a gateway token, …)
 make its paths, one per combination. `mpgs path list` shows every use case with its
@@ -46,7 +46,7 @@ choices.
 | Integration method | Use cases | Paths |
 |---|---|---|
 | Direct API (your server sends the card or a token) | 11 | 83 |
-| Hosted Session (card in the gateway's hosted fields or your mobile app) | 4 | 32 |
+| Hosted Session (card in the gateway's hosted fields or your mobile app) | 4 | 34 |
 | Hosted Checkout (the gateway's payment page) | 3 | 9 |
 | Hosted Batch (your server uploads CSV batches, validates MIC, polls status) | 4 | 4 |
 | Token management (store a card as a gateway token and manage it, no payment) | 1 | 1 |
@@ -91,6 +91,11 @@ choices.
   3DS from your server or with the 3DS JavaScript API; add a card without a
   payment (with or without 3DS), then pay with it; a stored token with a fresh
   security code.
+- **Several cards for one purchase:** the payer splits the amount across two cards in
+  hosted fields on one page; each card is a session and an order of its own, and if
+  the second card is declined the first card's payment is voided. `mpgs test` fills
+  each card's session (set `session_id` on each card's Create Session step), the
+  scenario's card in the last, and checks every card's order.
 - **Stored cards (an agreement):** as a gateway token, without 3DS, with it, or
   with the 3DS JavaScript API.
 - **Your mobile app (the Mobile SDK):** pay, pay and store the card, add a card without
@@ -119,7 +124,7 @@ account funding, Payment Options Inquiry, the order's status after the payment (
 payment, estimated authorization, deferred authorization, phone and mail orders, a
 surcharge you calculate, Level 2 and 3 data, Visa marketplace (retailer location),
 high-risk securities and cryptocurrency, customer internet data, on card present tip,
-cashback and cash advance, and on the payment page 3DS control, line items, and redirect and retry settings.
+cashback and cash advance, and on the payment page 3DS control, line items, redirect and retry settings, and Click to Pay as a separate option.
 
 **Not covered:** Apple Pay and Google Pay where the gateway decrypts the token (no test
 token works on the test gateway), and dynamic currency conversion.
@@ -144,7 +149,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.3/mpgs_cli-0.17.3-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.18.0/mpgs_cli-0.18.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -155,7 +160,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.17.3/mpgs_cli-0.17.3-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.18.0/mpgs_cli-0.18.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -607,6 +612,16 @@ On a Hosted Checkout path (the payment page, embedded or a payment link), set
 `session_id` (JSONPath) on the step whose response names the checkout session, or
 `payment_link` on the one that names the link's URL: `mpgs test` opens the gateway's page
 in a visible Chrome window and pays on it with the scenario's card, as the payer would.
+If your merchant profile has Click to Pay, the page opens the card option on a Click to
+Pay tab with the payer's Click to Pay cards listed and the first one selected; a payer who
+presses Pay there pays with that Click to Pay card, not the one they meant to type, and
+the scenario's test card never applies. `mpgs test` switches to "Pay with another card"
+first. The add-on `checkout-click-to-pay-display` sends
+`interaction.displayControl.paymentMethod.clickToPay.displayMode` = `ACCORDION`, so the
+page lists the card, Click to Pay and any other method as separate options and the card
+opens straight on its fields. Add it only if your profile has Click to Pay: on a profile
+without it the gateway rejects Initiate Checkout ("No valid Merchant Acquirer
+Relationship available").
 Paths whose browser steps run on your own page (Click to Pay) differ for every shop:
 `mpgs test` answers exit `5` with that reason. Pay on your
 checkout in a browser with the path's test cards (`mpgs path get <id>` lists them), then
