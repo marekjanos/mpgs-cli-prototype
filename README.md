@@ -64,6 +64,9 @@ choices.
   recurring Apple Pay and Google Pay.
 - **Apple Pay and Google Pay, decrypted on your server:** Apple Pay; Google Pay with the
   device card, the saved card, either, or the saved card with 3DS.
+- **Google Pay, decrypted by the gateway:** the device card, Purchase or Authorize +
+  Capture. The payer's Google Pay sheet makes the token, so `mpgs path run` needs one
+  made for your merchant ID (`--wallet-token`, below).
 - **Card present:** a chip card on a POS terminal, and Tap on Phone.
 - **Aggregated transit fares:** Mastercard and Amex, Visa, EFTPOS.
 - **Authentication only:** 3DS from your server with no payment, the result to pay with
@@ -126,8 +129,9 @@ surcharge you calculate, Level 2 and 3 data, Visa marketplace (retailer location
 high-risk securities and cryptocurrency, customer internet data, on card present tip,
 cashback and cash advance, and on the payment page 3DS control, line items, redirect and retry settings, and Click to Pay as a separate option.
 
-**Not covered:** Apple Pay and Google Pay where the gateway decrypts the token (no test
-token works on the test gateway), and dynamic currency conversion.
+**Not covered:** Apple Pay where the gateway decrypts the token (no test token works on
+the test gateway), Google Pay where the gateway decrypts a saved card's token or a
+recurring payment's, and dynamic currency conversion.
 
 ## What you need
 
@@ -149,7 +153,7 @@ token works on the test gateway), and dynamic currency conversion.
 ## 1. Install
 
 ```bash
-uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.18.0/mpgs_cli-0.18.0-py3-none-any.whl
+uv tool install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.19.0/mpgs_cli-0.19.0-py3-none-any.whl
 # (or download the wheel and install the file)
 mpgs --version        # the CLI version and the documentation release it carries
 ```
@@ -160,7 +164,7 @@ With pipx instead of uv (here on Windows, in PowerShell; you need Python 3.11 or
 ```powershell
 py -m pip install --user pipx
 py -m pipx ensurepath          # then open a new terminal, so mpgs is on your PATH
-py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.18.0/mpgs_cli-0.18.0-py3-none-any.whl
+py -m pipx install https://github.com/marekjanos/mpgs-cli-prototype/releases/download/v0.19.0/mpgs_cli-0.19.0-py3-none-any.whl
 mpgs --version
 ```
 
@@ -402,6 +406,17 @@ fingerprint is the path's requests, add-ons included, so each set of add-ons has
 own. When `check` or `test` finds none, it says which file it looked for and the
 `mpgs path run` that saves it (`reference_file` in `--json`).
 
+A Google Pay path where the gateway decrypts the token starts with the payer picking a
+card in Google Pay, which the CLI cannot do for you (Google asks the payer to sign in).
+Make a token first: on a page served from `localhost` in a browser where you are signed
+in to Google, call the Google Pay API with `environment: 'TEST'` and a
+`tokenizationSpecification` of type `PAYMENT_GATEWAY`, `gateway: 'mpgs'` and
+`gatewayMerchantId` your TEST merchant ID, pick a card, and save what `loadPaymentData()`
+returns. Then `mpgs path run pay-google-pay-direct --wallet-token <file>` (the whole
+payment data JSON, or its `paymentMethodData.tokenizationData.token`). A token works only
+for the merchant ID it was made for; the gateway answers "You are not authorized to use
+this Google Pay payment token" otherwise.
+
 ```
 $ mpgs path run pay-apple-pay-merchant-decrypted-direct
 Ran pay-apple-pay-merchant-decrypted-direct with TESTYOURMID on the MTF test gateway.
@@ -622,7 +637,7 @@ page lists the card, Click to Pay and any other method as separate options and t
 opens straight on its fields. Add it only if your profile has Click to Pay: on a profile
 without it the gateway rejects Initiate Checkout ("No valid Merchant Acquirer
 Relationship available").
-Paths whose browser steps run on your own page (Click to Pay) differ for every shop:
+Paths whose browser steps run on your own page (Click to Pay, Google Pay) differ for every shop:
 `mpgs test` answers exit `5` with that reason. Pay on your
 checkout in a browser with the path's test cards (`mpgs path get <id>` lists them), then
 run `mpgs check <id> --order <order ID>` on each order.
